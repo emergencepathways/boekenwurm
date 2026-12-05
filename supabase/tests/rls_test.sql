@@ -589,6 +589,66 @@ do $$ begin
 end $$;
 reset role;
 
+-- earlier days for vacation mode (0017): kaas, reviewed yesterday, is reviewed again today; yesterday keeps it.
+-- A reader without a connection logs nothing.
+update cards set last_review = current_date + interval '5 minutes'
+ where user_id = '00000000-0000-0000-0000-00000000000a' and lemma = 'kaas';
+insert into cards (user_id, lemma, last_review) values ('00000000-0000-0000-0000-00000000000b', 'boom', now());
+do $$ begin
+  if exists (select 1 from app_card_reviews where user_id = '00000000-0000-0000-0000-00000000000b') then
+    raise exception 'FAIL: a reader without a connection had reviews logged';
+  end if;
+  if exists (select 1 from app_card_reviews where card_hash = 'kaas' or card_hash = 'huis') then
+    raise exception 'FAIL: the word itself was logged';
+  end if;
+  raise notice 'ok: reviews are logged only while connected, as a hash, never the word';
+end $$;
+set role anon;
+do $$ declare r jsonb; begin
+  r := connection_history((select j ->> 'token' from conn), current_date - 2, current_date, 'UTC', 0);
+  if jsonb_array_length(r -> 'days') <> 3 then raise exception 'FAIL: days %', r; end if;
+  if (r -> 'days' -> 2 ->> 'day')::date <> current_date or (r -> 'days' -> 2 ->> 'cards_reviewed')::int <> 3
+     or (r -> 'days' -> 2 ->> 'pages')::int <> 4 or (r -> 'days' -> 2 ->> 'pages_at_level')::int <> 2
+     or not (r -> 'days' -> 2 ->> 'diary_done')::boolean then
+    raise exception 'FAIL: today %', r -> 'days' -> 2;
+  end if;
+  if (r -> 'days' -> 1 ->> 'cards_reviewed')::int <> 1 or (r -> 'days' -> 1 ->> 'active_minutes')::numeric <> 15 then
+    raise exception 'FAIL: yesterday %', r -> 'days' -> 1;
+  end if;
+  if (r -> 'days' -> 0 ->> 'cards_reviewed')::int <> 0 or (r -> 'days' -> 0 ->> 'pages')::int <> 0 then
+    raise exception 'FAIL: two days ago %', r -> 'days' -> 0;
+  end if;
+  if (r -> 'days' -> 2) ? 'paragraphs' or (r -> 'days' -> 2) ? 'rank' then raise exception 'FAIL: more than the summary %', r; end if;
+  raise notice 'ok: history: today 3 cards and 4 pages, yesterday keeps its card (1) and 15 minutes, the day before 0';
+end $$;
+do $$ begin
+  perform connection_history((select j ->> 'token' from conn), current_date - 31, current_date, 'UTC', 0);
+  raise exception 'FAIL: 32 days at once';
+exception when invalid_parameter_value then raise notice 'ok: at most 31 days at a time';
+end $$;
+do $$ begin
+  perform connection_history((select j ->> 'token' from conn), current_date - 63, current_date - 60, 'UTC', 0);
+  raise exception 'FAIL: older than 62 days';
+exception when invalid_parameter_value then raise notice 'ok: nothing older than 62 days';
+end $$;
+do $$ begin
+  perform connection_history((select j ->> 'token' from conn), current_date, current_date + 1, 'UTC', 0);
+  raise exception 'FAIL: tomorrow';
+exception when invalid_parameter_value then raise notice 'ok: no future days';
+end $$;
+do $$ begin
+  if connection_history('not-a-token', current_date - 1, current_date, 'UTC', 0) ->> 'error' <> 'gone' then
+    raise exception 'FAIL: a wrong token got history';
+  end if;
+  raise notice 'ok: a wrong token gets no history';
+end $$;
+do $$ begin
+  perform 1 from app_card_reviews;
+  raise exception 'FAIL: the log is readable';
+exception when insufficient_privilege then raise notice 'ok: the review log is not readable by apps or readers';
+end $$;
+reset role;
+
 -- 90 days unused: expired and deleted
 update app_connections set last_used_at = now() - interval '91 days' where user_id = '00000000-0000-0000-0000-00000000000a';
 set role anon;
@@ -605,6 +665,9 @@ do $$ begin
   end if;
   if exists (select 1 from reading_sessions where user_id = '00000000-0000-0000-0000-00000000000a' and active_seconds <> 0) then
     raise exception 'FAIL: active time kept after the last connection went';
+  end if;
+  if exists (select 1 from app_card_reviews where user_id = '00000000-0000-0000-0000-00000000000a') then
+    raise exception 'FAIL: the review log kept after the last connection went';
   end if;
   raise notice 'ok: it is deleted, and with the last connection gone, the active time measured for it goes too';
 end $$;

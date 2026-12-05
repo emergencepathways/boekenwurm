@@ -508,7 +508,7 @@ export const en = {
   // ---------------------------------------------------------------- connected apps (Account → Settings)
   // PRELAUNCH-REMOVE (docs/PRELAUNCH.md): every apps.* key and privacy.apps.
   "apps.title": "Connected apps",
-  "apps.lead": "Let Poortwachter, on this computer, see today's numbers: pages read, active reading minutes, cards reviewed, and whether you wrote in your diary. Nothing from earlier days, and never your books, words or diary text.",
+  "apps.lead": "Let Poortwachter, on this computer, see today's numbers: pages read, active reading minutes, cards reviewed, and whether you wrote in your diary. For vacation days it may also ask for those numbers for each of the last 62 days. Never your books, words or diary text.",
   "apps.signIn": "Sign in first: apps connect to your account.",
   "apps.none": "No apps connected.",
   "apps.connected": "Connected {date}",
@@ -543,7 +543,7 @@ export const en = {
   "privacy.vision": "**Book photos** (access-code holders only): each page photo is sent to Google Cloud Vision to be read, up to 20 pages a day for your whole account. It stays on this device only until its page is read and checked, then it is deleted. The text read from it stays in your book so you can read it here, and is left out when you export your data. If your account reaches 200 pages in a month, Emergence Pathways is told, with your account email.",
   "privacy.claude": "**Anthropic (Claude)**: not used for readers. Only on the app owner's own account, while it's being tested, Claude explains tapped words (the word and its sentence) and helps read photographed pages, with her own key.",
   "privacy.reminder": "**Weekly reminder**: if you turn it on, this phone's notification address and your time zone, nothing you write.",
-  "privacy.apps": "**Apps you connect** (Poortwachter, for now only on the owner's account): only after you allow it, today's numbers: pages, active reading minutes (measured only while connected), cards reviewed, whether you wrote in your diary (never the text).",
+  "privacy.apps": "**Apps you connect** (Poortwachter, for now only on the owner's account): only after you allow it, today's numbers: pages, active reading minutes (measured only while connected), cards reviewed, whether you wrote in your diary (never the text); also for each of the last 62 days, for which, only while connected, the time of each card review is kept (not the word).",
   // APPGATE-REMOVE-START (docs/APP_GATE.md)
   "privacy.gate": "**App gate** (an experiment, owner's account only): which apps you gate, how often each one sent you to the gate (last 30 days), its settings and your own gate cards stay **only on this device**, never synced. The app's name reaches Boekenwurm after “#” in the address, which isn't sent to a server.",
   // APPGATE-REMOVE-END

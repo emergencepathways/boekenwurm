@@ -28,6 +28,12 @@ was a draft; the notice itself is now shown to readers in full (Account → Priv
   before launch, a full review of it is only needed if that decision changes; please confirm the removal plan is
   enough (deleting the data with the columns and tables, and the notice text).
 <!-- APPGATE-REMOVE-START (docs/APP_GATE.md) -->
+- **Connected apps: earlier days (2026-12-05, migration 0017), the owner's decision for Poortwachter's vacation
+  mode.** An app may now ask for the same numbers for each of the last 62 days, not only today. To keep a day's card
+  count stable, each card review is logged (time + md5 of the card's word, never the word) only while an approved
+  connection exists, kept 62 days and deleted with the last connection. Still owner-only and removed before launch.
+  The notice, the consent text and `privacy.apps` say so. Not in the reader's export (the log has no readable
+  content); erase covers it through disconnecting.
 - **App gate (2026-11-27), an experiment on the owner's account; may be removed before launch in one step
   (`scripts/remove-app-gate.sh`).** Designed so that nothing new reaches Boekenwurm's servers: the list of gated apps
   (which can reveal special-category data, e.g. a dating or religious app), the per-app counts and the reader's own
