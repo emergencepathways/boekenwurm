@@ -1,6 +1,13 @@
 -- Boekenwurm: remove connected apps before a public release (docs/PRELAUNCH.md, step 1).
 -- NOT a migration yet: copy it into supabase/migrations/ with the next number when removing the feature.
 
+drop trigger if exists cards_review_log on cards;
+drop trigger if exists app_connections_card_log_cleared on app_connections;
+drop function if exists log_card_review_when_connected();
+drop function if exists clear_card_log_after_disconnect();
+drop function if exists connection_history(text, date, date, text, integer);
+drop function if exists app_day_numbers(uuid, date, timestamptz, timestamptz);
+drop table if exists app_card_reviews;
 drop trigger if exists reading_sessions_activity on reading_sessions;
 drop trigger if exists app_connections_cleared on app_connections;
 drop function if exists keep_activity_only_when_connected();

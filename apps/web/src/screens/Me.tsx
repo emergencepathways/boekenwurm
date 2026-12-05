@@ -535,7 +535,7 @@ function LookupsSection() {
 /** An access code opens a feature that isn't open to everyone yet: for now, Google page reading. */
 /**
  * Account → Settings → Connected apps: agree to what an app will see, pair it with a 10-minute code, then allow its
- * request. Approved apps see today's numbers only (migrations 0013 + 0014). PRELAUNCH-REMOVE (docs/PRELAUNCH.md).
+ * request. Approved apps see today's numbers, and earlier days' for up to 62 days (migrations 0013 + 0014, 0017). PRELAUNCH-REMOVE (docs/PRELAUNCH.md).
  */
 /**
  * Account → Experimental → Connected apps (lib/connections.ts). PRELAUNCH-REMOVE (docs/PRELAUNCH.md). Shown to the

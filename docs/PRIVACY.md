@@ -21,6 +21,7 @@
 | How many pages Google read for you each day (page readings) | Supabase (EU) | For the limit of 20 pages a day per account, and the monthly check below | As long as you have an account |
 | That your account reached 200 page readings in a month, and when | Supabase (EU); the alert by email to Emergence Pathways | So Emergence Pathways can see heavy use early and contact you | As long as you have an account |
 | Apps you connect (such as Poortwachter): the app's name, when you allowed it, when it last asked for today's numbers | Supabase (EU) | So you can see and disconnect them | Until you disconnect the app, it goes 90 days unused, or you erase your account |
+| **Only while an app is connected:** when you reviewed each flashcard (the time and a code for the card, not the word), so an app can get the numbers of earlier days | Supabase (EU) | For the numbers of earlier days the connected app receives (Poortwachter's vacation days) | **62 days**, and all of it as soon as your last connected app is disconnected or expires |
 | **Only while an app is connected:** how long you actively read in each session (time with the book on screen and a tap, page turn or scroll in the last 2 minutes), the level of the text and your rank then | With your reading sessions | For the numbers the connected app receives | Until your last connected app is disconnected or expires, then deleted |
 | **App gate** (an experiment, on the owner's account only): the apps you choose to gate, how often each one sent you to the gate and how often you unlocked it, the gate's settings, and the cards you make for it | **Only on your device** (in the browser you use the gate in); never synced or sent anywhere | So the gate works and can show you your counts | Counts: **30 days**, then deleted. Apps, settings and cards: until you delete them (App gate → Delete all app gate data) or clear the browser's data <!-- APPGATE-REMOVE-LINE (docs/APP_GATE.md) --> |
 | Text read from photographed pages | On your device, and in your account if you sign in | So you can read the book here, on all your devices | Until you delete the book or erase your data; **not included in exports** (see "Your rights") |
@@ -44,9 +45,9 @@
   page photos with the text Google read from them (to read the page's paragraphs).
 - **Apps you connect** (Poortwachter; for now only on the owner's account): **only after you read what it will
   receive and allow it** (Account → Experimental → Connected apps), that app can ask for **today's** numbers: pages read and active reading minutes (also counted for
-  reading at or above your level), flashcards reviewed, and whether you wrote in your diary today (never the text).
-  Nothing from earlier days (yesterday only for apps whose day ends after midnight), and never book titles, book
-  text, words or diary entries. Disconnect it any time, and it sees nothing more; unused for 90 days, it disconnects
+  reading at or above your level), flashcards reviewed, and whether you wrote in your diary today (never the text),
+  and the same numbers for each of the **last 62 days** (for days your computer was off, such as a vacation). Never
+  book titles, book text, words or diary entries. Disconnect it any time, and it sees nothing more; unused for 90 days, it disconnects
   by itself. Active reading time is measured only while an app is connected, and deleted when the last one goes.
 - **The app gate** (an experiment, on the owner's account only) sends nothing anywhere. Your phone's Shortcut opens <!-- APPGATE-REMOVE-LINE -->
   Boekenwurm with the app's name after “#” in the address (`/#gate=TikTok`); browsers don't send that part to a <!-- APPGATE-REMOVE-LINE -->
@@ -77,7 +78,7 @@ Protection Authority (Autoriteit Persoonsgegevens).
 - LanguageTool: **explicit consent**, asked before first use, as diary entries may contain special-category data
   (health, sexuality, beliefs). Declining keeps the diary fully usable.
 - Weekly reminder: consent (you turn it on; the browser also asks).
-- Connected apps, and measuring active reading time for them: **your consent**, given when you connect an app (you
+- Connected apps, and measuring active reading time and logging card review times for them: **your consent**, given when you connect an app (you
   see what it will receive, then allow it) and withdrawn by disconnecting it. Not connecting changes nothing else.
 - Translation and page reading: performance of the service, limited to what the feature needs.
 - Counting page readings, and the alert at 200 a month: legitimate interest (keeping a paid-for service fair and its

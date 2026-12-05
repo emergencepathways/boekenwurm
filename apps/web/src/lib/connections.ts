@@ -6,7 +6,7 @@
  * "Connect Poortwachter" opens Poortwachter on this computer (http://127.0.0.1:7623), which sends the browser back
  * here with a one-time challenge; the reader reads what will be shared and allows it; link_app() makes a 2-minute
  * code bound to that challenge, and the browser takes it back to Poortwachter, which trades code + its secret for its
- * token. Nothing to type. The app sees only today's numbers (pages, active reading minutes, cards reviewed, diary
+ * token. Nothing to type. The app sees today's numbers, and the same numbers for each of the last 62 days (migration 0017, vacation days) (pages, active reading minutes, cards reviewed, diary
  * yes/no). Active reading time is measured only while an app is connected. Unused for 90 days, a connection expires.
  */
 import { supabase } from "./supabase.ts";
