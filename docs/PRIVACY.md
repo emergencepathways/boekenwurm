@@ -41,8 +41,9 @@
   receives one email about it, with your account's email address, so we can contact you about your use. Nothing is
   blocked by it.
 - **Anthropic (Claude)**: not used for readers. Only on the app owner's own account, while it is being tested, Claude
-  is sent, with her own key: a tapped word and the sentence it is in (to explain it, or to find its meaning), and
-  page photos with the text Google read from them (to read the page's paragraphs).
+  is sent, with her own key: a tapped word and the sentence it is in (to explain it, or to find its meaning), page
+  photos with the text Google read from them (to read the page's paragraphs), and the paragraphs of a book she reads
+  (to translate them into English for her). Those translations stay on her device.
 - **Apps you connect** (Poortwachter; for now only on the owner's account): **only after you read what it will
   receive and allow it** (Account → Experimental → Connected apps), that app can ask for **today's** numbers: pages read and active reading minutes (also counted for
   reading at or above your level), flashcards reviewed, and whether you wrote in your diary today (never the text),

@@ -78,7 +78,7 @@ const DICT = {
 // ---------------------------------------------------------------- Claude, mocked
 // Claude is used only on the owner's account (lib/pagereader.ts): page structure and words in their sentence. Any
 // other request is counted, so the test can say Claude was never asked for anything else.
-const calls = { page: 0, structure: 0, explain: 0, other: 0, blocks: "", explained: [] };
+const calls = { page: 0, structure: 0, explain: 0, english: 0, other: 0, blocks: "", explained: [], englishAsked: [] };
 async function mockClaude(route) {
   const body = JSON.parse(route.request().postData() || "{}");
   const sys = body.system || "";
@@ -97,6 +97,13 @@ async function mockClaude(route) {
     const word = textPart.match(/Word: (.*)/)[1];
     calls.explained.push(textPart);
     text = JSON.stringify({ lemma: word.toLowerCase(), meaning_en: word === "strand" ? "beach" : `meaning of ${word}`, meaning_nl: `uitleg van ${word}`, note: "" });
+  } else if (/literary translator from Dutch into English/i.test(sys)) {
+    // A book in English for the flip: an invented English sentence of about the paragraph's length for each one.
+    calls.english++;
+    const items = JSON.parse(textPart.slice(textPart.indexOf("[")));
+    calls.englishAsked.push(items.length);
+    const filler = (n) => Array.from({ length: n }, (_, i) => ["the", "bus", "left", "early", "and", "everyone", "looked", "outside"][i % 8]).join(" ");
+    text = JSON.stringify({ translations: items.map((it) => ({ id: it.id, en: `English ${it.id}: ${filler(it.nl.split(/\s+/).length)}.` })) });
   } else if (/read a photograph of one printed page/i.test(sys)) {
     calls.page++;
     text = JSON.stringify({ page_number: null, paragraphs: [], problems: [] });
@@ -104,7 +111,7 @@ async function mockClaude(route) {
   await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" },
     body: JSON.stringify({ content: [{ type: "text", text }] }) });
 }
-const claudeCalls = () => calls.page + calls.structure + calls.explain + calls.other;
+const claudeCalls = () => calls.page + calls.structure + calls.explain + calls.english + calls.other;
 
 // ---------------------------------------------------------------- the run
 const browser = await chromium.launch({ executablePath: existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined });
@@ -870,6 +877,7 @@ await page.getByRole("button", { name: "Add to my books" }).click();
 await tapWord(page.locator(".para .w:not(.name)").first());
 check((await page.getByText(/In this sentence|Checking this sentence/).count()) === 0 && (await page.getByText(/Matched to|Show original/).count()) === 0, "the reader shows the book's own text and the word's meaning, nothing from Claude");
 check(claudeCalls() === 0, "Claude was never asked anything for a reader");
+check((await page.getByRole("button", { name: "English", exact: true }).count()) === 0, "readers get no flip to English");
 await shot("09-reader-b1");
 await page.getByRole("button", { name: "Back to Home" }).click();
 check((await page.locator(".bookbtn").count()) === 2, "both books are on the shelf");
@@ -1194,6 +1202,29 @@ check(translated.length === translatedBefore, "Claude first: Google Translate is
 check(calls.explained.some((t) => t === "Word: strand\nSentence: De bus naar het strand vertrok om negen uur precies, en Sem zat helemaal achterin bij het raam."),
   "only the word and its sentence were sent");
 await shot("19b-word-in-sentence");
+
+step("the owner's account: the page flips to English and back, costing no fout and keeping the streak");
+await page.keyboard.press("Escape");
+const usedBefore = await used();
+const allowedBefore = await page.locator(".strikes").evaluate((e) => Number(e.dataset.allowed));
+await page.getByRole("button", { name: "English", exact: true }).click();
+await page.locator(".para.en", { hasText: /^English 1:/ }).waitFor({ timeout: 10000 });
+check(calls.english === 1 && calls.englishAsked[0] >= 1, "Claude translated a batch from this page on, in one request");
+check((await page.locator(".para .w").count()) === 0, "the English is plain text: nothing to tap");
+check(await used() === usedBefore && (await page.locator(".strikes").evaluate((e) => Number(e.dataset.allowed))) === allowedBefore, "flipping uses no fout and changes nothing in the session");
+await shot("19c-english");
+await page.getByRole("button", { name: "Dutch", exact: true }).click();
+check((await page.locator(".para").first().textContent()).trim().startsWith("De bus naar het strand"), "and flips back to the Dutch, as often as she likes");
+await page.getByRole("button", { name: "English", exact: true }).click();
+await page.getByRole("button", { name: "Dutch", exact: true }).click();
+check(calls.english === 1 && await used() === usedBefore, "flipping again asks Claude nothing more and still costs nothing");
+// A translation file the owner brings in: matched to the book's paragraphs by their letters.
+await page.getByRole("button", { name: "English", exact: true }).click();
+const semFile = { format: "boekenwurm-english", version: 1, paragraphs: [{ nl: firstPara, en: "The bus to the beach left at exactly nine o'clock, and Sem sat right at the back by the window. He already had his bucket and spade on his lap, because he wanted to build a castle straight away." }] };
+await page.locator('.englishbar input[type=file]').setInputFiles({ name: "sem.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(semFile)) });
+await page.locator(".para.en", { hasText: /^The bus to the beach left at exactly nine/ }).waitFor({ timeout: 5000 });
+check(true, "a translation file brings in the English for the paragraphs it has");
+await page.getByRole("button", { name: "Dutch", exact: true }).click();
 
 step("20 pages read: a milestone unlocks with 100 XP (books without page numbers: 250 words a page)");
 {

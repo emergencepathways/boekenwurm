@@ -63,8 +63,11 @@ export interface BookText {
 export interface Settings {
   preset: Preset;
   defPref: "en" | "nl";
-  /** Claude models (Claude access only: the owner's admin account for now): words in their sentence, and pages. */
-  models: { words: string; vision: string };
+  /**
+   * Claude models (Claude access only: the owner's admin account for now): words in their sentence, pages, and books
+   * in English for the flip (lib/english.ts).
+   */
+  models: { words: string; vision: string; english: string };
   /** Claude access: explain every tapped word in its sentence (on unless turned off; lib/lookuporder.ts). */
   explainWords?: boolean;
   /** Claude access: where a word the dictionary doesn't know is looked up first (Google by default). */
@@ -94,7 +97,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   preset: "standard",
   defPref: "en",
-  models: { words: "claude-sonnet-5-5", vision: "claude-sonnet-5-5" },
+  models: { words: "claude-sonnet-5-5", vision: "claude-sonnet-5-5", english: "claude-sonnet-5-5" },
 };
 
 export interface Profile {

@@ -2,7 +2,9 @@
  * The reader, ported from the playtest (branch playtest-v1): tap-to-reveal, strikes, streaks, streak tokens,
  * the level-up offer and badges, and the end-of-session study list. The text is always the book's own (Claude no
  * longer rewrites paragraphs: DESIGN.md, 2026-11-27). With Claude access (the owner's admin account and her own key
- * for now), a tapped word is also explained in its sentence, and Claude can look up meanings before Google.
+ * for now), a tapped word is also explained in its sentence, and Claude can look up meanings before Google. On her
+ * account, the page also flips over to the paragraph in English (lib/english.ts): as often as she likes, and nothing
+ * about the session changes, so no fout is used and no streak breaks (DESIGN.md, 2026-12-13).
  */
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from "react";
 import * as E from "@boekenwurm/engine";
@@ -27,6 +29,7 @@ import { SECTION_SIZE } from "../lib/pages.ts";
 import type { Book, BookText, Meaning, Paragraph } from "../lib/types.ts";
 import { Icon, Sheet, toast } from "../ui.tsx";
 import { noteRead } from "../lib/goal.ts";
+import { canTranslate, costOfRest, englishAllowed, englishCount, englishJob, englishOf, ensureEnglish, importEnglish, loadEnglish, onEnglishChange, stopTranslating, translateBook } from "../lib/english.ts";
 import { t as tt, useT } from "../lib/i18n.ts";
 
 type Explained = { status: "pending" } | { status: "done"; data: AI.Explanation } | { status: "error"; error: string };
@@ -61,6 +64,12 @@ interface RS {
   lookupMode: boolean;
   /** Active reading time of this session (engine activity.ts): on screen, with input in the last two minutes. */
   clock: E.ActiveClock;
+  /** The paragraph flipped over to English (shown while it is the one on screen), and how that is going. */
+  englishOrd: number | null;
+  englishBusy: boolean;
+  englishError: string | null;
+  /** Flips to English this session: shown in the summary, kept nowhere. */
+  flips: number;
 }
 
 export function Reader({ bookId }: { bookId: string }) {
@@ -77,6 +86,7 @@ export function Reader({ bookId }: { bookId: string }) {
     book: bookById(bookId), text: null, loadError: null, isName: () => false, pos: 0, session: null, startedAt: Date.now(),
     sel: null, sentences: {}, summary: null, lookups: new Map(), explained: new Map(), explaining: new Map(), modal: null, look: null, lastRead: null, xp: 0, lookupMode: false,
     clock: E.startClock(Date.now()),
+    englishOrd: null, englishBusy: false, englishError: null, flips: 0,
   }).current;
 
   // ---------------------------------------------------------------- loading
@@ -140,6 +150,13 @@ export function Reader({ bookId }: { bookId: string }) {
     return () => clearInterval(t);
   }, [r]);
 
+  // The book's English (the owner's account): loaded once, and the page redrawn as batches arrive.
+  useEffect(() => {
+    if (!englishAllowed()) return;
+    void loadEnglish(bookId).then(bump);
+    return onEnglishChange(bump);
+  }, [bookId]);
+
   // ---------------------------------------------------------------- helpers
   const book = r.book;
   const look = (surface: string) => lookup(surface, { meanings: getState().meanings });
@@ -162,6 +179,7 @@ export function Reader({ bookId }: { bookId: string }) {
     r.sentences = {};
     r.summary = null;
     r.sel = null;
+    r.flips = 0;
     beginCurrent();
   }
 
@@ -452,6 +470,96 @@ export function Reader({ bookId }: { bookId: string }) {
     return job;
   }
 
+  // ---------------------------------------------------------------- the flip to English
+  /** English on screen: the paragraph on screen was flipped over. Turning or looking back shows the Dutch again. */
+  const englishShown = () => r.englishOrd === at();
+
+  /** Flips the page over to English or back. Only the view changes: the session, fouten and streak are untouched. */
+  function flip() {
+    if (englishShown()) {
+      r.englishOrd = null;
+      return bump();
+    }
+    const ord = at();
+    r.sel = null;
+    r.flips++;
+    r.englishOrd = ord;
+    r.englishError = null;
+    if (englishOf(bookId, ord) == null && canTranslate() && r.book && r.text) {
+      r.englishBusy = true;
+      void ensureEnglish(r.book, r.text, ord)
+        .catch((e) => void (r.englishError = e instanceof Error ? e.message : tr("reader.englishFailed")))
+        .finally(() => ((r.englishBusy = false), bump()));
+    }
+    bump();
+  }
+
+  async function bringInFile(file: File) {
+    if (!r.book || !r.text) return;
+    try {
+      const n = await importEnglish(r.book, r.text, await file.text());
+      toast(tr("reader.englishImported", { n }), 4000);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e), 5000);
+    }
+  }
+
+  function flipButton() {
+    if (!englishAllowed()) return null;
+    const shown = englishShown();
+    return (
+      <button className="btn ghost flipbtn" type="button" aria-pressed={shown} onClick={flip}>
+        {tr(shown ? "reader.toDutch" : "reader.toEnglish")}
+      </button>
+    );
+  }
+
+  /** The paragraph in English, in place of the Dutch: plain text, nothing to tap. */
+  function renderEnglish() {
+    const ord = at();
+    const en = englishOf(bookId, ord);
+    const total = r.text!.paragraphs.length;
+    const have = englishCount(bookId);
+    const job = englishJob(bookId);
+    const cost = costOfRest(r.text!, bookId);
+    return (
+      <div className="english">
+        {en != null ? (
+          <p key={`en-${ord}`} className="para en flipin" lang="en" dir="ltr">{en}</p>
+        ) : (
+          <p key={`en-${ord}`} className="para en flipin muted" role="status">
+            {r.englishBusy ? tr("reader.englishLoading") : r.englishError ?? tr(canTranslate() ? "reader.englishFailed" : "reader.englishNone")}
+          </p>
+        )}
+        <div className="englishbar small">
+          <span>{tr("reader.englishCount", { n: have, total })}</span>
+          {r.englishError && !r.englishBusy && <button className="btn small ghost" type="button" onClick={() => ((r.englishOrd = null), flip())}>{tr("reader.englishRetry")}</button>}
+          {job?.running ? (
+            <>
+              <span role="status">{tr("reader.englishRunning", { n: job.done, total: job.total })}</span>
+              <button className="btn small ghost" type="button" onClick={() => stopTranslating(bookId)}>{tr("reader.englishStop")}</button>
+            </>
+          ) : (
+            canTranslate() && have < total && (
+              <button className="btn small ghost" type="button" onClick={() => r.book && r.text && void translateBook(r.book, r.text)}>
+                {cost != null ? tr("reader.englishAll", { cost: cost < 0.01 ? "<$0.01" : `$${cost.toFixed(2)}` }) : tr("reader.englishAllNoCost")}
+              </button>
+            )
+          )}
+          {job?.error && !job.running && <span>{job.error}</span>}
+          <label className="btn small ghost">
+            {tr("reader.englishImport")}
+            <input type="file" accept=".json,application/json" hidden onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) void bringInFile(f);
+            }} />
+          </label>
+        </div>
+      </div>
+    );
+  }
+
   // ---------------------------------------------------------------- keys and swipes
   useEffect(() => {
     const key = (ev: KeyboardEvent) => {
@@ -630,8 +738,9 @@ export function Reader({ bookId }: { bookId: string }) {
           <span>{book!.title}</span>
           <span className="num">{pageAt(r.pos) != null ? `${tr("reader.page", { n: pageAt(r.pos)! })} · ` : ""}{r.pos + 1} / {r.text!.paragraphs.length}</span>
         </div>
+        {englishShown() ? renderEnglish() : (
         <div className="parawrap" ref={paraRef}>
-        <p className="para" lang="nl" dir="ltr">
+        <p key={`nl-${r.pos}`} className={`para${r.flips ? " flipin" : ""}`} lang="nl" dir="ltr">
           {p.tokens.map((t, i) =>
             t.k === "punct" || t.k === "number" ? (
               <span key={i}>{t.t}</span>
@@ -651,9 +760,11 @@ export function Reader({ bookId }: { bookId: string }) {
         </p>
         {r.sel != null && <WordPopover wrap={paraRef} index={r.sel} onClose={closeWord}>{renderDefinition(onStreak)}</WordPopover>}
         </div>
-        <div className="defhint" aria-hidden={r.sel != null} style={{ visibility: r.sel == null ? "visible" : "hidden" }}>{renderDefinition(onStreak, true)}</div>
+        )}
+        {!englishShown() && <div className="defhint" aria-hidden={r.sel != null} style={{ visibility: r.sel == null ? "visible" : "hidden" }}>{renderDefinition(onStreak, true)}</div>}
         <div className="actions turnrow">
           <button className="btn ghost prevbtn" type="button" disabled={r.pos === 0} onClick={() => lookBack("previous", r.pos - 1)}>{tr("reader.previous")}</button>
+          {flipButton()}
           {/* Out of fouten: this page ends the run, so the button says where it leads (the session's words to review). */}
           <button className="btn primary nextbtn" type="button" onClick={() => void turn()}>{tr(outOfFouten() ? "reader.reviewFouten" : "reader.next")}</button>
         </div>
@@ -681,8 +792,9 @@ export function Reader({ bookId }: { bookId: string }) {
             <span>{book!.title}</span>
             <span className="num">{pageAt(l.ord) != null ? `${tr("reader.page", { n: pageAt(l.ord)! })} · ` : ""}{l.ord + 1} / {r.text!.paragraphs.length}</span>
           </div>
+          {englishShown() ? renderEnglish() : (
             <div className="parawrap" ref={paraRef}>
-          <p className="para" lang="nl" dir="ltr">
+          <p key={`nl-${l.ord}`} className={`para${r.flips ? " flipin" : ""}`} lang="nl" dir="ltr">
             {p.tokens.map((t, i) =>
               t.k === "punct" || t.k === "number" ? (
                 <span key={i}>{t.t}</span>
@@ -695,11 +807,13 @@ export function Reader({ bookId }: { bookId: string }) {
           </p>
           {r.sel != null && <WordPopover wrap={paraRef} index={r.sel} onClose={closeWord}>{renderDefinition(false)}</WordPopover>}
           </div>
-          <div className="defhint" aria-hidden={r.sel != null} style={{ visibility: r.sel == null ? "visible" : "hidden" }}>{renderDefinition(false, true)}</div>
+          )}
+          {!englishShown() && <div className="defhint" aria-hidden={r.sel != null} style={{ visibility: r.sel == null ? "visible" : "hidden" }}>{renderDefinition(false, true)}</div>}
           <div className="actions turnrow">
             {l.kind === "previous" && (
               <button className="btn ghost prevbtn" type="button" disabled={l.ord === 0} onClick={() => lookBack("previous", l.ord - 1)}>{tr("reader.previous")}</button>
             )}
+            {flipButton()}
             <button className="btn primary nextbtn" type="button" onClick={endLook}>{back}</button>
           </div>
         </article>
@@ -816,6 +930,7 @@ export function Reader({ bookId }: { bookId: string }) {
             : s.streakLength >= 2 ? tr("summary.streak", { n: s.streakLength }) : s.streakLength === 1 ? tr("summary.one") : tr("summary.lastFout")}
         </h2>
         <p>{s.list.length ? tr("summary.revealed", { n: s.list.length }) : tr("summary.none")}</p>
+        {r.flips > 0 && <p className="small">{tr("summary.flips", { n: r.flips })}</p>}
         {s.list.length > 0 && (
           <div className="tablewrap">
             <table>

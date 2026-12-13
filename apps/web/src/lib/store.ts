@@ -129,7 +129,10 @@ const infoOf = (l: WordList): WordListInfo => ({ id: l.id ?? "textbook", name: l
  */
 export function cleanSettings(saved: Partial<Settings> | undefined): Settings {
   const { preferFreeReading: _free, ...rest } = (saved ?? {}) as Partial<Settings> & { preferFreeReading?: boolean };
-  const models = { words: saved?.models?.words ?? DEFAULT_SETTINGS.models.words, vision: saved?.models?.vision ?? DEFAULT_SETTINGS.models.vision };
+  // Only today's models: the ones for grading and matching are gone with those features.
+  const d = DEFAULT_SETTINGS.models;
+  const m = saved?.models;
+  const models = { words: m?.words ?? d.words, vision: m?.vision ?? d.vision, english: m?.english ?? d.english };
   return { ...DEFAULT_SETTINGS, ...rest, models };
 }
 
@@ -213,10 +216,10 @@ export const saveCover = (bookId: string, blob: Blob) => db.put("blobs", blob, `
 
 export async function deleteBook(id: string): Promise<void> {
   setState({ books: state.books.filter((b) => b.id !== id) });
-  // Everything of the book on this device: its text, cover, page photos and their readings.
+  // Everything of the book on this device: its text, cover, page photos and their readings, its English.
   await Promise.all([
     db.del("books", id), db.del("texts", id), db.del("blobs", `cover:${id}`), db.delPrefix("blobs", `page:${id}:`),
-    db.del("kv", `pages:${id}`),
+    db.del("kv", `pages:${id}`), db.del("kv", `english:${id}`),
   ]);
   const gone = ((await db.get<string[]>("kv", "deletedBooks")) ?? []).concat(id);
   await db.put("kv", gone, "deletedBooks");

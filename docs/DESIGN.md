@@ -441,6 +441,15 @@ anywhere except `private/`.
 
 ## Decided
 
+- The page flips to English (the owner's account only, for now): a button between Previous and Next turns the page
+  over to the paragraph in English and back, as often as she likes; nothing about the session changes, so no fout is
+  used and no streak breaks, and the summary only says how many times she looked. English comes from Claude with her
+  key (a batch of about 1,200 words from the page on, or the whole book at once, Sonnet 5.5 by default for accuracy:
+  about $1 for a 60,000-word novel) or from a translation file matched to the book by its letters. A translation is
+  checked before it is kept: one English paragraph per Dutch one, none missing, left in Dutch, or far shorter or
+  longer. English stays on the device and is deleted with the book. Later, readers may bring their own English
+  edition instead. 2026-12-13.
+
 - Words in their sentence are back, for readers with Claude access (the owner's admin account and her own key, for
   now): every tapped word is explained in its sentence unless she turns it off, and Claude is the last place a word's
   meaning is looked for, or the first, if she chooses "Ask Claude before Google Translate" (it costs more on her key

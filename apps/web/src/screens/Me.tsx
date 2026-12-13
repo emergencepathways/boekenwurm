@@ -734,7 +734,8 @@ function ClaudeSection() {
       <h2>Claude</h2>
       <p>
         For your account only, while it's being tested: with your own Claude API key, Claude explains words in their
-        sentence, can look up words before Google, and can help read photographed and scanned pages. The key stays on
+        sentence, can look up words before Google, can help read photographed and scanned pages, and translates a book
+        into English for the flip in the reader. The key stays on
         this device (never synced) and is sent only to Anthropic, with the word and its sentence, or the page photo.
       </p>
       <form className="row" onSubmit={(e) => (e.preventDefault(), setClaudeKey(key.trim()), setKey(""), toast(key.trim() ? "Key saved on this device." : "Key removed."))}>
@@ -809,6 +810,12 @@ function ClaudeSection() {
       <label className="field">
         <span>Claude model for pages</span>
         <select value={model} onChange={(e) => setSetting({ models: { ...models, vision: e.target.value } })}>
+          {MODELS.map(([id, name, note]) => <option key={id} value={id}>{name}: {note}</option>)}
+        </select>
+      </label>
+      <label className="field">
+        <span>Claude model for books in English (the flip to English in the reader)</span>
+        <select value={models.english} disabled={!hasKey} onChange={(e) => setSetting({ models: { ...models, english: e.target.value } })}>
           {MODELS.map(([id, name, note]) => <option key={id} value={id}>{name}: {note}</option>)}
         </select>
       </label>

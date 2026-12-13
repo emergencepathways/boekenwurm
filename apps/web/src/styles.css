@@ -226,6 +226,17 @@ textarea { font-family: var(--read); line-height: 1.5; min-height: 120px; }
 .turnrow { justify-content: space-between; flex-wrap: nowrap; }
 .turnrow .btn { white-space: nowrap; min-width: 0; }
 .turnrow .prevbtn:disabled { visibility: hidden; }
+/* The flip to English (the owner's account): between Previous and Next, pressed while the page shows English. */
+.turnrow .flipbtn { padding-inline: 12px; }
+.flipbtn[aria-pressed="true"] { background: var(--leaf-soft); border-color: var(--leaf); color: var(--ink); }
+.english .para.en { font-style: normal; }
+.englishbar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 10px 0 4px; color: var(--muted, inherit); }
+.englishbar .btn { padding-block: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The page turns over: the paragraph swings in about its spine, Dutch or English. */
+  .para.flipin { animation: pageflip 320ms cubic-bezier(0.2, 0.7, 0.2, 1); transform-origin: left center; backface-visibility: hidden; }
+  @keyframes pageflip { from { transform: perspective(900px) rotateY(-70deg); opacity: 0.15; } to { transform: none; opacity: 1; } }
+}
 .strikes { display: inline-flex; gap: 5px; align-items: center; vertical-align: middle; font: 600 0.92rem var(--ui); color: var(--ink); font-variant-numeric: tabular-nums; }
 .pip { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--leaf); }
 .pip.used { background: var(--strike); border-color: var(--strike); }
