@@ -225,6 +225,12 @@ textarea { font-family: var(--read); line-height: 1.5; min-height: 120px; }
 /* Previous and the forward button always share one line, at any width. */
 .turnrow { justify-content: space-between; flex-wrap: nowrap; }
 .turnrow .btn { white-space: nowrap; min-width: 0; }
+/* However narrow the phone: the page's one column never grows past it (a grid item would otherwise widen to its widest
+   content, and the paragraph's lines with it), and a button that doesn't fit gives way rather than the page. */
+.sheet { grid-template-columns: minmax(0, 1fr); }
+.sheet > * { min-width: 0; }
+.turnrow .btn { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.turnrow .nextbtn { flex-shrink: 0; }
 .turnrow .prevbtn:disabled { visibility: hidden; }
 /* The flip to English (the owner's account): in the header line, pressed while the page shows English. */
 .folio:has(.flipbtn) { align-items: center; }

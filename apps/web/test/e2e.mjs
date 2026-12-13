@@ -1228,6 +1228,19 @@ await page.locator('.englishbar input[type=file]').setInputFiles({ name: "sem.js
 await page.locator(".para.en", { hasText: /^The bus to the beach left at exactly nine/ }).waitFor({ timeout: 5000 });
 check(true, "a translation file brings in the English for the paragraphs it has");
 await page.getByRole("button", { name: "Dutch", exact: true }).click();
+// The narrowest phones: the paragraph's lines stay inside the page, in Dutch and in English.
+await page.setViewportSize({ width: 320, height: 700 });
+const inside = () => page.evaluate(() => {
+  const sheet = document.querySelector(".sheet")?.getBoundingClientRect();
+  const para = document.querySelector(".para")?.getBoundingClientRect();
+  return Boolean(sheet && para) && sheet.right <= document.documentElement.clientWidth + 1 && para.right <= sheet.right + 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth;
+});
+check(await inside(), "at 320px, the paragraph's lines stay inside the page");
+await page.getByRole("button", { name: "English", exact: true }).click();
+check(await inside(), "and in English");
+await page.getByRole("button", { name: "Dutch", exact: true }).click();
+await shot("19d-narrow");
+await page.setViewportSize({ width: 390, height: 844 });
 
 step("20 pages read: a milestone unlocks with 100 XP (books without page numbers: 250 words a page)");
 {
