@@ -226,8 +226,10 @@ textarea { font-family: var(--read); line-height: 1.5; min-height: 120px; }
 .turnrow { justify-content: space-between; flex-wrap: nowrap; }
 .turnrow .btn { white-space: nowrap; min-width: 0; }
 .turnrow .prevbtn:disabled { visibility: hidden; }
-/* The flip to English (the owner's account): between Previous and Next, pressed while the page shows English. */
-.turnrow .flipbtn { padding-inline: 12px; }
+/* The flip to English (the owner's account): in the header line, pressed while the page shows English. */
+.folio:has(.flipbtn) { align-items: center; }
+.folio .flipbtn { margin-inline-start: auto; flex: none; padding: 4px 12px; font-size: 0.85rem; }
+.folio .num { flex: none; }
 .flipbtn[aria-pressed="true"] { background: var(--leaf-soft); border-color: var(--leaf); color: var(--ink); }
 .english .para.en { font-style: normal; }
 .englishbar { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 10px 0 4px; color: var(--muted, inherit); }

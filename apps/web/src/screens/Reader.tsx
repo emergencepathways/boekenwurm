@@ -504,11 +504,12 @@ export function Reader({ bookId }: { bookId: string }) {
     }
   }
 
+  /** In the page's header line, between the title and the page number, so the bottom row keeps just Previous and Next. */
   function flipButton() {
     if (!englishAllowed()) return null;
     const shown = englishShown();
     return (
-      <button className="btn ghost flipbtn" type="button" aria-pressed={shown} onClick={flip}>
+      <button className="btn small ghost flipbtn" type="button" aria-pressed={shown} onClick={flip}>
         {tr(shown ? "reader.toDutch" : "reader.toEnglish")}
       </button>
     );
@@ -736,6 +737,7 @@ export function Reader({ bookId }: { bookId: string }) {
       >
         <div className="folio">
           <span>{book!.title}</span>
+          {flipButton()}
           <span className="num">{pageAt(r.pos) != null ? `${tr("reader.page", { n: pageAt(r.pos)! })} · ` : ""}{r.pos + 1} / {r.text!.paragraphs.length}</span>
         </div>
         {englishShown() ? renderEnglish() : (
@@ -764,7 +766,6 @@ export function Reader({ bookId }: { bookId: string }) {
         {!englishShown() && <div className="defhint" aria-hidden={r.sel != null} style={{ visibility: r.sel == null ? "visible" : "hidden" }}>{renderDefinition(onStreak, true)}</div>}
         <div className="actions turnrow">
           <button className="btn ghost prevbtn" type="button" disabled={r.pos === 0} onClick={() => lookBack("previous", r.pos - 1)}>{tr("reader.previous")}</button>
-          {flipButton()}
           {/* Out of fouten: this page ends the run, so the button says where it leads (the session's words to review). */}
           <button className="btn primary nextbtn" type="button" onClick={() => void turn()}>{tr(outOfFouten() ? "reader.reviewFouten" : "reader.next")}</button>
         </div>
@@ -790,6 +791,7 @@ export function Reader({ bookId }: { bookId: string }) {
         <article className="sheet calm">
           <div className="folio">
             <span>{book!.title}</span>
+            {flipButton()}
             <span className="num">{pageAt(l.ord) != null ? `${tr("reader.page", { n: pageAt(l.ord)! })} · ` : ""}{l.ord + 1} / {r.text!.paragraphs.length}</span>
           </div>
           {englishShown() ? renderEnglish() : (
@@ -813,7 +815,6 @@ export function Reader({ bookId }: { bookId: string }) {
             {l.kind === "previous" && (
               <button className="btn ghost prevbtn" type="button" disabled={l.ord === 0} onClick={() => lookBack("previous", l.ord - 1)}>{tr("reader.previous")}</button>
             )}
-            {flipButton()}
             <button className="btn primary nextbtn" type="button" onClick={endLook}>{back}</button>
           </div>
         </article>
